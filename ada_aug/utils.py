@@ -9,8 +9,18 @@ import pandas as pd
 import seaborn as sns
 import torch
 import torchvision.transforms as transforms
-from torch.autograd import Variable
 sns.set()
+
+
+def str2bool(value):
+    if isinstance(value, bool):
+        return value
+    normalized = value.lower()
+    if normalized in ('true', '1', 'yes', 'y'):
+        return True
+    if normalized in ('false', '0', 'no', 'n'):
+        return False
+    raise ValueError("expected a boolean value (true/false)")
 
 
 def save_ckpt(model, optimizer, scheduler, epoch, model_path):
@@ -20,8 +30,8 @@ def save_ckpt(model, optimizer, scheduler, epoch, model_path):
                 'scheduler': scheduler.state_dict()}, model_path)
 
 
-def restore_ckpt(model, optimizer, scheduler, model_path, location):
-    state = torch.load(model_path, map_location=f'cuda:{location}')
+def restore_ckpt(model, optimizer, scheduler, model_path, device='cpu'):
+    state = torch.load(model_path, map_location=device)
     model.load_state_dict(state['model'], strict=True)
     optimizer.load_state_dict(state['optimizer'])
     scheduler.load_state_dict(state['scheduler'])
@@ -33,8 +43,8 @@ def save_model(model, model_path):
     torch.save(model.state_dict(), model_path)
 
 
-def load_model(model, model_path, location):
-    model.load_state_dict(torch.load(model_path, map_location=f'cuda:{location}'), strict=True)
+def load_model(model, model_path, device='cpu'):
+    model.load_state_dict(torch.load(model_path, map_location=device), strict=True)
 
 
 class PolicyHistory(object):
@@ -187,14 +197,18 @@ class Cutout(object):
 
 
 def count_parameters_in_MB(model):
-    return np.sum(np.prod(v.size()) for name, v in model.named_parameters() if "auxiliary" not in name)/1e6
+    return np.sum(
+        np.fromiter(
+            (np.prod(v.size()) for name, v in model.named_parameters() if "auxiliary" not in name), 
+            dtype=np.float32
+        )
+    )/1e6
 
 
 def drop_path(x, drop_prob):
     if drop_prob > 0.:
         keep_prob = 1.-drop_prob
-        mask = Variable(torch.cuda.FloatTensor(
-            x.size(0), 1, 1, 1).bernoulli_(keep_prob))
+        mask = x.new_empty((x.size(0), 1, 1, 1)).bernoulli_(keep_prob)
         x.div_(keep_prob)
         x.mul_(mask)
     return x
@@ -202,7 +216,7 @@ def drop_path(x, drop_prob):
 
 def create_exp_dir(path, scripts_to_save=None):
     if not os.path.exists(path):
-        os.mkdir(path)
+        os.makedirs(path)
     print('Experiment dir : {}'.format(path))
 
     if scripts_to_save is not None:
@@ -212,12 +226,13 @@ def create_exp_dir(path, scripts_to_save=None):
             shutil.copyfile(script, dst_file)
 
 
-def reproducibility(seed):
+def reproducibility(seed, use_cuda=False):
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-    torch.cuda.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
+    if use_cuda:
+        torch.cuda.manual_seed(seed)
+        torch.cuda.manual_seed_all(seed)
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
     torch.autograd.set_detect_anomaly(True)

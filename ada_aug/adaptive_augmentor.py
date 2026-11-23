@@ -7,7 +7,7 @@ from torchvision import transforms
 
 
 from operation import apply_augment
-from networks import get_model
+from networks import get_model, unwrap_model
 from utils import PolicyHistory
 from config import OPS_NAMES
 
@@ -70,7 +70,8 @@ class AdaAug(nn.Module):
         elif mode == 'explore':
             self.h_model.train()
             T = 1.0
-        a_params = self.h_model(self.gf_model.f(images.cuda()))
+        device = next(self.gf_model.parameters()).device
+        a_params = self.h_model(unwrap_model(self.gf_model).f(images.to(device)))
         magnitudes, weights = torch.split(a_params, self.n_ops, dim=1)
         magnitudes = torch.sigmoid(magnitudes)
         weights = torch.nn.functional.softmax(weights/T, dim=-1)
@@ -102,7 +103,7 @@ class AdaAug(nn.Module):
             for k, ops_name in enumerate(self.ops_names):
                 trans_image = apply_augment(pil_img, ops_name, magnitudes[i][k])
                 trans_image = self.after_transforms(trans_image)
-                trans_image = stop_gradient(trans_image.cuda(), magnitudes[i][k])
+                trans_image = stop_gradient(trans_image.to(magnitudes.device), magnitudes[i][k])
                 trans_image_list.append(trans_image)
         return torch.stack(trans_image_list, dim=0)
 
@@ -116,7 +117,7 @@ class AdaAug(nn.Module):
         """
         magnitudes, weights = self.predict_aug_params(images, 'explore')
         a_imgs = self.get_aug_valid_imgs(images, magnitudes)
-        a_features = self.gf_model.f(a_imgs)
+        a_features = unwrap_model(self.gf_model).f(a_imgs)
         ba_features = a_features.reshape(len(images), self.n_ops, -1)
         
         mixed_features = [w.matmul(feat) for w, feat in zip(weights, ba_features)]
@@ -145,7 +146,7 @@ class AdaAug(nn.Module):
                 trans_image = self.after_transforms(pil_image)
                 trans_images.append(trans_image)
         
-        aug_imgs = torch.stack(trans_images, dim=0).cuda()
+        aug_imgs = torch.stack(trans_images, dim=0).to(magnitudes.device)
         return aug_imgs
 
     def exploit(self, images):

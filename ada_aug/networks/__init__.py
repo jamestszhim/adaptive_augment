@@ -9,6 +9,10 @@ from .resnet import ResNet
 from .wideresnet import WideResNet
 
 
+def unwrap_model(model):
+    return model.module if isinstance(model, DataParallel) else model
+
+
 def get_model(model_name='wresnet40_2', num_class=10, n_channel=3, use_cuda=True, data_parallel=False):
     name = model_name
 
@@ -23,11 +27,11 @@ def get_model(model_name='wresnet40_2', num_class=10, n_channel=3, use_cuda=True
     else:
         raise NameError('no model named, %s' % name)
 
-    if data_parallel:
+    if data_parallel and not use_cuda:
+        raise ValueError('DataParallel requires CUDA; enable use_cuda')
+    if use_cuda:
         model = model.cuda()
+    if data_parallel:
         model = DataParallel(model)
-    else:
-        if use_cuda:
-            model = model.cuda()
     return model
 

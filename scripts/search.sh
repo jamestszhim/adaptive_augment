@@ -15,6 +15,7 @@ function run_reduced_svhn {
 # cifar10
 function run_reduced_cifar10 {
     DATASET=reduced_cifar10
+    DATAROOT=./data
     MODEL=wresnet40_2
     EPOCH=200
     BATCH=128
@@ -32,4 +33,4 @@ elif [ $1 = "reduced_svhn" ]; then
 fi
 
 SAVE=${DATASET}_${MODEL}_${BATCH}_${EPOCH}_SLR${SLR}_SF${SF}_cutout_${CUTOUT}_lr${LR}_wd${WD}
-python ada_aug/search.py --k_ops ${KOPS}  --report_freq 10 --num_workers 4 --epochs ${EPOCH} --batch_size ${BATCH} --learning_rate ${LR} --dataset ${DATASET} --model_name ${MODEL} --save ${SAVE} --gpu ${GPU} --weight_decay ${WD} --proj_learning_rate ${SLR} --search_freq ${SF} --cutout --cutout_length ${CUTOUT} --temperature ${TEMP}
+python ada_aug/search.py --k_ops 1 --temperature 1 --report_freq 10 --num_workers 4 --epochs ${EPOCH} --batch_size ${BATCH} --learning_rate ${LR} --dataset ${DATASET} --dataroot ${DATAROOT} --model_name ${MODEL} --save ${SAVE} --gpu ${GPU} --weight_decay ${WD} --proj_learning_rate ${SLR} --search_freq ${SF} --cutout --cutout_length ${CUTOUT} --use_cuda False

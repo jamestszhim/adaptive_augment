@@ -9,7 +9,7 @@ import torch.nn as nn
 import torch.utils
 
 from adaptive_augmentor import AdaAug
-from networks import get_model
+from networks import get_model, unwrap_model
 from networks.projection import Projection
 from dataset import get_num_class, get_dataloaders, get_label_name, get_dataset_dimension
 from config import get_warmup_config
@@ -26,9 +26,13 @@ parser.add_argument('--learning_rate_min', type=float, default=0.0001, help='min
 parser.add_argument('--momentum', type=float, default=0.9, help='momentum')
 parser.add_argument('--weight_decay', type=float, default=3e-4, help='weight decay')
 parser.add_argument('--grad_clip', type=float, default=5, help='gradient clipping')
-parser.add_argument('--use_cuda', type=bool, default=True, help="use cuda default True")
+parser.add_argument('--use_cuda', nargs='?', const=True, default=True,
+                    type=utils.str2bool, help="use CUDA (default: True)")
+parser.add_argument('--no_cuda', dest='use_cuda', action='store_false',
+                    help="run on the CPU")
 parser.add_argument('--gpu', type=int, default=0, help='gpu device id')
-parser.add_argument('--use_parallel', action='store_true', default=False, help="use data parallel default False")
+parser.add_argument('--use_parallel', action='store_true', default=False,
+                    help="use data parallel (requires CUDA)")
 parser.add_argument('--model_name', type=str, default='wresnet40_2', help="model name")
 parser.add_argument('--model_path', type=str, default='saved_models', help='path to save the model')
 parser.add_argument('--cutout', action='store_true', default=False, help='use cutout')
@@ -67,13 +71,16 @@ logging.getLogger().addHandler(fh)
 
 
 def main():
-    if not torch.cuda.is_available():
-        logging.info('no gpu device available')
-        sys.exit(1)
+    if args.use_cuda and not torch.cuda.is_available():
+        raise RuntimeError('CUDA was requested but no CUDA device is available')
+    if args.use_cuda:
+        torch.cuda.set_device(args.gpu)
+    if args.use_parallel and not args.use_cuda:
+        raise ValueError('--use_parallel requires CUDA; enable --use_cuda')
 
-    torch.cuda.set_device(args.gpu)
-    utils.reproducibility(args.seed)
-    logging.info('gpu device = %d' % args.gpu)
+    device = torch.device('cuda:{}'.format(args.gpu) if args.use_cuda else 'cpu')
+    utils.reproducibility(args.seed, use_cuda=args.use_cuda)
+    logging.info('device = %s', device)
     logging.info("args = %s", args)
 
     #  dataset settings
@@ -93,7 +100,7 @@ def main():
     #  task model settings
     task_model = get_model(model_name=args.model_name,
                             num_class=n_class,
-                            use_cuda=True, data_parallel=False)
+                            use_cuda=args.use_cuda, data_parallel=args.use_parallel)
     logging.info("param size = %fMB", utils.count_parameters_in_MB(task_model))
 
     #  task optimization settings
@@ -116,11 +123,12 @@ def main():
             after_scheduler=scheduler)
     logging.info(f'Optimizer: SGD, scheduler: CosineAnnealing, warmup: {m}/{e}')
     criterion = nn.CrossEntropyLoss()
-    criterion = criterion.cuda()
+    criterion = criterion.to(device)
 
     #  restore setting
     if args.restore:
-        trained_epoch = utils.restore_ckpt(task_model, optimizer, scheduler, args.restore_path, location=args.gpu) + 1
+        trained_epoch = utils.restore_ckpt(task_model, optimizer, scheduler,
+                                           args.restore_path, device=device) + 1
         n_epoch = args.epochs - trained_epoch
         logging.info(f'Restoring model from {args.restore_path}, starting from epoch {trained_epoch}')
     else:
@@ -131,14 +139,14 @@ def main():
     search_n_class = get_num_class(args.search_dataset)
     gf_model = get_model(model_name=args.gf_model_name,
                             num_class=search_n_class,
-                            use_cuda=True, data_parallel=False)
+                            use_cuda=args.use_cuda, data_parallel=args.use_parallel)
 
-    h_model = Projection(in_features=gf_model.fc.in_features,
+    h_model = Projection(in_features=unwrap_model(gf_model).fc.in_features,
                             n_layers=args.n_proj_layer,
-                            n_hidden=args.n_proj_hidden).cuda()
+                            n_hidden=args.n_proj_hidden).to(device)
 
-    utils.load_model(gf_model, f'{args.gf_model_path}/gf_weights.pt', location=args.gpu)
-    utils.load_model(h_model, f'{args.h_model_path}/h_weights.pt', location=args.gpu)
+    utils.load_model(gf_model, f'{args.gf_model_path}/gf_weights.pt', device=device)
+    utils.load_model(h_model, f'{args.h_model_path}/h_weights.pt', device=device)
 
     for param in gf_model.parameters():
         param.requires_grad = False
@@ -168,16 +176,16 @@ def main():
         logging.info('epoch %d lr %e', epoch, lr)
 
         train_acc, train_obj = train(
-            train_queue, task_model, criterion, optimizer, epoch, args.grad_clip, adaaug)
+            train_queue, task_model, criterion, optimizer, epoch, args.grad_clip, adaaug, device)
         logging.info('train_acc %f', train_acc)
 
-        valid_acc, valid_obj, _, _ = infer(valid_queue, task_model, criterion)
+        valid_acc, valid_obj, _, _ = infer(valid_queue, task_model, criterion, device)
         logging.info('valid_acc %f', valid_acc)
 
         scheduler.step()
 
         if epoch % args.report_freq == 0:
-            test_acc, test_obj, test_acc5, _ = infer(test_queue, task_model, criterion)
+            test_acc, test_obj, test_acc5, _ = infer(test_queue, task_model, criterion, device)
             logging.info('test_acc %f %f', test_acc, test_acc5)
 
         utils.save_ckpt(task_model, optimizer, scheduler, epoch,
@@ -185,19 +193,19 @@ def main():
 
     adaaug.save_history(class2label)
     figure = adaaug.plot_history()
-    test_acc, test_obj, test_acc5, _ = infer(test_queue, task_model, criterion)
+    test_acc, test_obj, test_acc5, _ = infer(test_queue, task_model, criterion, device)
 
     logging.info('test_acc %f %f', test_acc, test_acc5)
     logging.info(f'save to {args.save}')
 
 
-def train(train_queue, model, criterion, optimizer, epoch, grad_clip, adaaug):
+def train(train_queue, model, criterion, optimizer, epoch, grad_clip, adaaug, device):
     objs = utils.AvgrageMeter()
     top1 = utils.AvgrageMeter()
     top5 = utils.AvgrageMeter()
 
     for step, (input, target) in enumerate(train_queue):
-        target = target.cuda(non_blocking=True)
+        target = target.to(device, non_blocking=args.use_cuda)
 
         #  get augmented training data from adaaug
         aug_images = adaaug(input, mode='exploit')
@@ -226,15 +234,15 @@ def train(train_queue, model, criterion, optimizer, epoch, grad_clip, adaaug):
     return top1.avg, objs.avg
 
 
-def infer(valid_queue, model, criterion):
+def infer(valid_queue, model, criterion, device):
     objs = utils.AvgrageMeter()
     top1 = utils.AvgrageMeter()
     top5 = utils.AvgrageMeter()
     model.eval()
     with torch.no_grad():
         for input, target in valid_queue:
-            input = input.cuda()
-            target = target.cuda(non_blocking=True)
+            input = input.to(device, non_blocking=args.use_cuda)
+            target = target.to(device, non_blocking=args.use_cuda)
 
             logits = model(input)
             loss = criterion(logits, target)
