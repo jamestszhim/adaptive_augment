@@ -12,19 +12,26 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
-  name: ada-aug-search
+  name: ada-aug-search-random-gradients
 spec:
   restartPolicy: Never
   containers:
     - name: search
-      image: adaptive-augment-search:latest
+      image: ckiner21/adaptive-augment-search:latest
       imagePullPolicy: IfNotPresent
+      resources:
+        requests:
+          cpu: "4"
+          nvidia.com/gpu: "1"
+        limits:
+          cpu: "8"
+          nvidia.com/gpu: "1"
       volumeMounts:
         - name: search-output
           mountPath: /app/search
       envFrom:
         - configMapRef:
-            name: ada-aug-search-config
+            name: ada-aug-search-negative-grad-config
   volumes:
     - name: search-output
       persistentVolumeClaim:

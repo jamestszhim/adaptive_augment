@@ -5,21 +5,21 @@ import sys
 
 def read_setting(name, convert=str):
     value = os.environ.get(name)
-    if value is None or value == "":
-        raise ValueError(f"Missing required setting: {name}")
+    if value is None or not value.strip():
+        return None
     try:
         return convert(value)
     except ValueError as exc:
         raise ValueError(f"Invalid value for {name}: {value!r}") from exc
 
 
-def read_bool(name):
-    value = read_setting(name).strip().lower()
+def read_bool(value):
+    value = value.strip().lower()
     if value in ("true", "1", "yes"):
         return True
     if value in ("false", "0", "no"):
         return False
-    raise ValueError(f"Invalid value for {name}: {value!r}; use true or false")
+    raise ValueError(f"Expected a boolean value, got {value!r}; use true or false")
 
 
 def main():
@@ -52,11 +52,15 @@ def main():
     ]
     command = [sys.executable, "ada_aug/search.py"]
     for argument, variable, convert in settings:
-        command.extend((argument, str(read_setting(variable, convert))))
+        value = read_setting(variable, convert)
+        if value is not None:
+            command.extend((argument, str(value)))
 
-    if read_bool("CUTOUT"):
+    cutout = read_setting("CUTOUT", read_bool)
+    if cutout:
         command.append("--cutout")
-    if read_bool("USE_PARALLEL"):
+    use_parallel = read_setting("USE_PARALLEL", read_bool)
+    if use_parallel:
         command.append("--use_parallel")
 
     subprocess.run(command, check=True)
