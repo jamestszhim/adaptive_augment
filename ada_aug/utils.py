@@ -1,7 +1,10 @@
+import argparse
 import glob
+import logging
 import os
 import random
 import shutil
+import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -10,6 +13,12 @@ import seaborn as sns
 import torch
 import torchvision.transforms as transforms
 sns.set()
+
+
+class LoggingArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        logging.error('%s', message)
+        super().error(message)
 
 
 def str2bool(value):
@@ -21,6 +30,15 @@ def str2bool(value):
     if normalized in ('false', '0', 'no', 'n'):
         return False
     raise ValueError("expected a boolean value (true/false)")
+
+
+def log_uncaught_exception(exception_type, exception, traceback):
+    if issubclass(exception_type, KeyboardInterrupt):
+        sys.__excepthook__(exception_type, exception, traceback)
+        return
+    logging.error(
+        'Unhandled exception',
+        exc_info=(exception_type, exception, traceback))
 
 
 def save_ckpt(model, optimizer, scheduler, epoch, model_path):
@@ -217,7 +235,7 @@ def drop_path(x, drop_prob):
 def create_exp_dir(path, scripts_to_save=None):
     if not os.path.exists(path):
         os.makedirs(path)
-    print('Experiment dir : {}'.format(path))
+    logging.info('Experiment dir: %s', path)
 
     if scripts_to_save is not None:
         os.mkdir(os.path.join(path, 'scripts'))

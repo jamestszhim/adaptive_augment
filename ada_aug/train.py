@@ -4,7 +4,6 @@ import time
 import torch
 import utils
 import logging
-import argparse
 import torch.nn as nn
 import torch.utils
 
@@ -15,7 +14,7 @@ from dataset import get_num_class, get_dataloaders, get_label_name, get_dataset_
 from config import get_warmup_config
 from warmup_scheduler import GradualWarmupScheduler
 
-parser = argparse.ArgumentParser("ada_aug")
+parser = utils.LoggingArgumentParser("ada_aug")
 parser.add_argument('--dataroot', type=str, default='./', help='location of the data corpus')
 parser.add_argument('--dataset', type=str, default='cifar10', help='name of dataset')
 parser.add_argument('--train_portion', type=float, default=0.5, help='portion of training data')
@@ -54,6 +53,12 @@ parser.add_argument('--n_proj_hidden', type=int, default=128, help="number of hi
 parser.add_argument('--restore_path', type=str, default='./', help='restore model path')
 parser.add_argument('--restore', action='store_true', default=False, help='restore model default False')
 
+log_format = '%(levelname)s | %(asctime)s | %(message)s'
+date_format = '%Y-%m-%d %H:%M:%S'
+logging.basicConfig(stream=sys.stdout, level=logging.INFO,
+                    format=log_format, datefmt=date_format)
+sys.excepthook = utils.log_uncaught_exception
+
 args = parser.parse_args()
 debug = True if args.save == "debug" else False
 args.save = '{}-{}'.format(time.strftime("%Y%m%d-%H%M%S"), args.save)
@@ -62,11 +67,8 @@ if debug:
 else:
     args.save = os.path.join('eval', args.dataset, args.save)
 utils.create_exp_dir(args.save)
-log_format = '%(asctime)s %(message)s'
-logging.basicConfig(stream=sys.stdout, level=logging.INFO,
-                    format=log_format, datefmt='%m/%d %I:%M:%S %p')
 fh = logging.FileHandler(os.path.join(args.save, 'log.txt'))
-fh.setFormatter(logging.Formatter(log_format))
+fh.setFormatter(logging.Formatter(log_format, datefmt=date_format))
 logging.getLogger().addHandler(fh)
 
 

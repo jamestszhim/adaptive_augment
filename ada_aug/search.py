@@ -7,7 +7,6 @@ import time
 import torch
 import utils
 import logging
-import argparse
 import torch.nn as nn
 import torch.utils
 
@@ -203,7 +202,7 @@ def infer(valid_queue, gf_model, criterion, device):
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser("ada_aug")
+    parser = utils.LoggingArgumentParser("ada_aug")
     parser.add_argument('--dataroot', type=str, default='./', help='location of the data corpus')
     parser.add_argument('--dataset', type=str, default='cifar10', help='name of dataset')
     parser.add_argument('--batch_size', type=int, default=512, help='batch size')
@@ -236,6 +235,11 @@ if __name__ == '__main__':
     parser.add_argument('--search_freq', type=float, default=1, help='exploration frequency')
     parser.add_argument('--n_proj_layer', type=int, default=0, help="number of hidden layer in augmentation policy projection")
     parser.add_argument('--gradient_estimation', type=str, default='STE', help="magnitude gradient estimator. Can be STE, negative_STE, or random")
+    log_format = '%(levelname)s | %(asctime)s | %(message)s'
+    date_format = '%Y-%m-%d %H:%M:%S'
+    logging.basicConfig(stream=sys.stdout, level=logging.INFO,
+                        format=log_format, datefmt=date_format)
+    sys.excepthook = utils.log_uncaught_exception
     args = parser.parse_args()
     debug = True if args.save == "debug" else False
     args.save = '{}-{}'.format(time.strftime("%Y%m%d-%H%M%S"), args.save)
@@ -244,10 +248,7 @@ if __name__ == '__main__':
     else:
         args.save = os.path.join('search', args.dataset, args.save)
     utils.create_exp_dir(args.save)
-    log_format = '%(asctime)s %(message)s'
-    logging.basicConfig(stream=sys.stdout, level=logging.INFO,
-                        format=log_format, datefmt='%m/%d %I:%M:%S %p')
     fh = logging.FileHandler(os.path.join(args.save, 'log.txt'))
-    fh.setFormatter(logging.Formatter(log_format))
+    fh.setFormatter(logging.Formatter(log_format, datefmt=date_format))
     logging.getLogger().addHandler(fh)
     main()

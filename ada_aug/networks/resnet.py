@@ -1,7 +1,9 @@
 # Original code: https://github.com/pytorch/vision/blob/master/torchvision/models/resnet.py
 
-import torch.nn as nn
+import logging
 import math
+
+import torch.nn as nn
 
 
 def conv3x3(in_planes, out_planes, stride=1):
@@ -88,7 +90,7 @@ class ResNet(nn.Module):
         self.dataset = dataset
         if self.dataset.startswith('cifar'):
             self.inplanes = 16
-            print(bottleneck)
+            logging.debug('Using bottleneck blocks: %s', bottleneck)
             if bottleneck == True:
                 n = int((depth - 2) / 9)
                 block = Bottleneck

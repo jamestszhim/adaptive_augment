@@ -1,3 +1,4 @@
+import logging
 import numpy as np
 import torch
 import torchvision
@@ -183,7 +184,7 @@ def get_dataloaders(dataset, batch, num_workers, dataroot, cutout,
         for _ in range(split_idx + 1):
             train_idx, valid_idx = next(sss)
 
-        print(len(valid_idx))
+        logging.info('Validation subset size: %d', len(valid_idx))
 
         if target_lb >= 0:
             train_idx = [i for i in train_idx if total_trainset.targets[i] == target_lb]
@@ -231,13 +232,13 @@ def get_dataloaders(dataset, batch, num_workers, dataroot, cutout,
         sampler=test_sampler, drop_last=False,
         pin_memory=True, num_workers=num_workers)
 
-    print(f'Dataset: {dataset}')
-    print(f'  |total: {len(train_data)}')
-    print(f'  |train: {len(trainloader)*batch}')
-    print(f'  |valid: {len(validloader)*batch}')
-    print(f'  |test: {len(testloader)*batch}')
+    logging.info('Dataset: %s', dataset)
+    logging.info('  |total: %d', len(train_data))
+    logging.info('  |train: %d', len(trainloader) * batch)
+    logging.info('  |valid: %d', len(validloader) * batch)
+    logging.info('  |test: %d', len(testloader) * batch)
     if search and search_dataset is not None:
-        print(f'  |search: {len(searchloader)*search_divider}')
+        logging.info('  |search: %d', len(searchloader) * search_divider)
     return trainloader, validloader, searchloader, testloader
 
 
