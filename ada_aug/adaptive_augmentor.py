@@ -28,12 +28,26 @@ def perturb_param(param, delta):
     else:
         return min(1, param+amt)
 
-def stop_gradient(trans_image, magnitude):
+def stop_gradient(trans_image, magnitude, gradient_estimation_method="STE"):
     images = trans_image
     adds = 0
 
-    images = images - magnitude
-    adds = adds + magnitude
+    gradient_method = gradient_estimation_method.lower()
+
+    if gradient_method == 'random':
+        if torch.rand(1).item() < 0.5:
+            gradient_method = 'ste'
+        else:
+            gradient_method = 'negative_ste'
+
+    if gradient_method == 'ste':
+        images = images - magnitude
+        adds = adds + magnitude
+        
+    if gradient_method == 'negative_ste':
+        images = images + magnitude
+        adds = adds - magnitude
+
     images = images.detach() + adds
     return images
 
@@ -54,6 +68,7 @@ class AdaAug(nn.Module):
         self.sampling = config['sampling']
         self.temp = config['temp']
         self.delta = config['delta']
+        self.gradient_estimation_method = config.get("gradient_estimation", "STE")
         self.history = PolicyHistory(self.ops_names, self.save_dir, self.n_class)
 
     def save_history(self, class2label=None):
@@ -103,7 +118,11 @@ class AdaAug(nn.Module):
             for k, ops_name in enumerate(self.ops_names):
                 trans_image = apply_augment(pil_img, ops_name, magnitudes[i][k])
                 trans_image = self.after_transforms(trans_image)
-                trans_image = stop_gradient(trans_image.to(magnitudes.device), magnitudes[i][k])
+                trans_image = stop_gradient(
+                    trans_image.to(magnitudes.device), 
+                    magnitudes[i][k], 
+                    self.gradient_estimation_method
+                )
                 trans_image_list.append(trans_image)
         return torch.stack(trans_image_list, dim=0)
 

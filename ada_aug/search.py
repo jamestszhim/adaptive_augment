@@ -84,7 +84,8 @@ def main():
                     'delta': 0.0,
                     'temp': 1.0,
                     'search_d': get_dataset_dimension(args.dataset),
-                    'target_d': get_dataset_dimension(args.dataset)}
+                    'target_d': get_dataset_dimension(args.dataset),
+                    'gradient_estimation': args.gradient_estimation}
 
     adaaug = AdaAug(after_transforms=after_transforms,
         n_class=n_class,
@@ -234,7 +235,7 @@ if __name__ == '__main__':
     parser.add_argument('--temperature', type=float, default=1.0, help="temperature")
     parser.add_argument('--search_freq', type=float, default=1, help='exploration frequency')
     parser.add_argument('--n_proj_layer', type=int, default=0, help="number of hidden layer in augmentation policy projection")
-
+    parser.add_argument('--gradient_estimation', type=str, default='STE', help="magnitude gradient estimator. Can be STE, negative_STE, or random")
     args = parser.parse_args()
     debug = True if args.save == "debug" else False
     args.save = '{}-{}'.format(time.strftime("%Y%m%d-%H%M%S"), args.save)
