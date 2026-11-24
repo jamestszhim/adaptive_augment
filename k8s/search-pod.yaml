@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ada-aug-search-output
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ada-aug-search
+spec:
+  restartPolicy: Never
+  containers:
+    - name: search
+      image: adaptive-augment-search:latest
+      imagePullPolicy: IfNotPresent
+      volumeMounts:
+        - name: search-output
+          mountPath: /app/search
+      envFrom:
+        - configMapRef:
+            name: ada-aug-search-config
+  volumes:
+    - name: search-output
+      persistentVolumeClaim:
+        claimName: ada-aug-search-output
