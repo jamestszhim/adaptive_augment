@@ -1,9 +1,10 @@
+--extra-index-url https://download.pytorch.org/whl/cu126
 matplotlib
 numpy
 pandas
 Pillow
 scikit-learn
 seaborn
-torch
-torchvision
+torch==2.14.1+cu126
+torchvision==0.29.1+cu126
 warmup-scheduler @ git+https://github.com/ildoonet/pytorch-gradual-warmup-lr.git@6b5e8953a80aef5b324104dc0c2e9b8c34d622bd

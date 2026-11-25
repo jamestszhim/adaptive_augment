@@ -4,7 +4,8 @@ metadata:
   name: ada-aug-search-output
 spec:
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteMany
+  storageClassName: rook-cephfs
   resources:
     requests:
       storage: 10Gi
@@ -12,20 +13,22 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
-  name: ada-aug-search-random-gradients
+  name: ada-aug-search-negative-gradients
 spec:
   restartPolicy: Never
   containers:
     - name: search
       image: ckiner21/adaptive-augment-search:latest
-      imagePullPolicy: IfNotPresent
+      imagePullPolicy: Always
       resources:
         requests:
           cpu: "4"
           nvidia.com/gpu: "1"
+          memory: "16Gi"
         limits:
           cpu: "8"
           nvidia.com/gpu: "1"
+          memory: "16Gi"
       volumeMounts:
         - name: search-output
           mountPath: /app/search

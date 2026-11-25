@@ -26,12 +26,16 @@ pip install -r requirements.txt
 ```
 
 ### Run AdaAug search
-Script to search for the augmentation policy for is located in `scripts/search.sh`. Pass the dataset name as the argument to call the script.
+Script to search for the augmentation policy is located in `scripts/search.sh`. Configure the run through environment variables in `.search.env`.
 
-For example, to search for the augmentation policy for reduced_svhn dataset:
+For a local shell run:
 
 ```shell
-bash scripts/search.sh reduced_svhn
+cp .search.env.example .search.env
+set -a
+. ./.search.env
+set +a
+bash scripts/search.sh
 ```
 
 The training log and candidate policies of the search will be output to the `./search` directory.
@@ -46,10 +50,11 @@ Build and run the Docker image from the repository root:
 Copy-Item .search.env.example .search.env
 docker build -t adaptive-augment-search:latest .
 docker run --rm --env-file .search.env `
-  --mount "type=bind,source=$($PWD.Path)\data,target=/app/data" `
   --mount "type=bind,source=$($PWD.Path)\search,target=/app/search" `
-  adaptive-augment-search:latest
+  adaptive-augment-search:latest > search.log 2>&1
 ```
+
+The image includes `data/`, so it does not need a data bind mount. The redirection writes both standard output and errors to `search.log`; use `> search.log` alone to redirect only standard output.
 
 For Kubernetes, make the environment file available as a ConfigMap and apply the Pod/PVC manifest:
 
