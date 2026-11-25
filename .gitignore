@@ -113,6 +113,7 @@ celerybeat.pid
 # Environments
 .env
 .search.env
+.search.env.example
 .venv
 env/
 venv/
@@ -137,3 +138,7 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+#K8s files
+k8s/pvc-inspector.yaml
+k8s/search-pod.yaml

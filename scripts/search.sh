@@ -1,5 +1,4 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/bin/sh
 
 if (($# > 0)); then
     printf 'Configure the search with environment variables; this script takes no arguments.\n' >&2
