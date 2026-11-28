@@ -234,7 +234,7 @@ if __name__ == '__main__':
     parser.add_argument('--temperature', type=float, default=1.0, help="temperature")
     parser.add_argument('--search_freq', type=float, default=1, help='exploration frequency')
     parser.add_argument('--n_proj_layer', type=int, default=0, help="number of hidden layer in augmentation policy projection")
-    parser.add_argument('--gradient_estimation', type=str, default='STE', help="magnitude gradient estimator. Can be STE, negative_STE, or random")
+    parser.add_argument('--gradient_estimation', type=str, default='STE', help="magnitude gradient estimator. Can be STE, negative_STE, random, or none")
     log_format = '%(levelname)s | %(asctime)s | %(message)s'
     date_format = '%Y-%m-%d %H:%M:%S'
     logging.basicConfig(stream=sys.stdout, level=logging.INFO,

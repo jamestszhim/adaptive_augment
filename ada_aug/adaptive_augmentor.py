@@ -39,7 +39,9 @@ def stop_gradient(trans_image, magnitude, gradient_estimation_method="STE"):
             gradient_method = 'ste'
         else:
             gradient_method = 'negative_ste'
-
+    elif gradient_method == 'none':
+        adds = 0
+        
     if gradient_method == 'ste':
         images = images - magnitude
         adds = adds + magnitude

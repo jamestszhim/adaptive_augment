@@ -114,6 +114,7 @@ celerybeat.pid
 .env
 .search.env
 .search.env.example
+.train.env
 .venv
 env/
 venv/

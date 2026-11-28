@@ -11,6 +11,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY data /app/data
 COPY ada_aug ./ada_aug
-COPY scripts/search.sh ./scripts/search.sh
+COPY scripts /app/scripts
 
-CMD ["bash", "scripts/search.sh"]
+ENTRYPOINT ["bash", "scripts/search.sh"]

@@ -13,7 +13,7 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
-  name: ada-aug-search-negative-gradients
+  name: ada-aug-search-no-gradients
 spec:
   restartPolicy: Never
   containers:
@@ -34,7 +34,7 @@ spec:
           mountPath: /app/search
       envFrom:
         - configMapRef:
-            name: ada-aug-search-negative-grad-config
+            name: ada-aug-search-no-grad-config
   volumes:
     - name: search-output
       persistentVolumeClaim:

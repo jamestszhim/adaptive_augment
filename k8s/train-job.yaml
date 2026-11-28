@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: adaptive-augment-train
+spec:
+  completions: 4
+  parallelism: 4
+  completionMode: Indexed
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: train
+          image: ckiner21/adaptive-augment:latest
+          imagePullPolicy: Always
+          workingDir: /app
+          command: ["bash", "scripts/start_train_worker.sh"]
+          envFrom:
+            - configMapRef:
+                name: ada-aug-train-config
+          resources:
+            requests:
+              cpu: "8"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "8"
+              memory: "8Gi"
+              nvidia.com/gpu: "1"
+          volumeMounts:
+            - name: search-output
+              mountPath: /app/search
+            - name: search-output
+              mountPath: /app/eval
+      volumes:
+        - name: search-output
+          persistentVolumeClaim:
+            claimName: ada-aug-search-output

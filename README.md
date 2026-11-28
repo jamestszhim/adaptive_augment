@@ -67,10 +67,21 @@ kubectl logs -f pod/ada-aug-search
 The manifest creates a 10 GiB persistent volume claim for search results. The cluster needs a default StorageClass, and the image must be available to the cluster (push it to a registry or load it into the cluster). After changing `.search.env`, reapply the ConfigMap and recreate the Pod to use the updated settings.
 
 ### Run AdaAug training
-To use the searched policy, paste the path of the g_model and h_model as the G and H variables respectively in `scripts/train.sh`. The path should look like this (./search/...). Then, pass the dataset name as the argument to call the script located in `scripts/train.sh`. The results will be output to the `./eval` directory
+Configure training through environment variables in `.train.env`. Copy `.train.env.example` to `.train.env`, then set `GF_MODEL_PATH` and `H_MODEL_PATH` to the searched model directories. The results will be output to the `./eval` directory.
 
 ```shell
-bash scripts/train.sh reduced_svhn
+cp .train.env.example .train.env
+set -a
+. ./.train.env
+set +a
+bash scripts/train.sh
+```
+
+For Kubernetes, create a ConfigMap from the same environment file and apply the indexed Job:
+
+```shell
+kubectl create configmap ada-aug-train-config --from-env-file=.train.env --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f k8s/train-job.yaml
 ```
 
 ### Citation
