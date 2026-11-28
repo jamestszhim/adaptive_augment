@@ -58,11 +58,18 @@ def restore_ckpt(model, optimizer, scheduler, model_path, device='cpu'):
 
 
 def save_model(model, model_path):
+    if isinstance(model, torch.nn.DataParallel):
+        model = model.module
     torch.save(model.state_dict(), model_path)
 
 
 def load_model(model, model_path, device='cpu'):
-    model.load_state_dict(torch.load(model_path, map_location=device), strict=True)
+    state_dict = torch.load(model_path, map_location=device)
+    torch.nn.modules.utils.consume_prefix_in_state_dict_if_present(
+        state_dict, 'module.')
+    if isinstance(model, torch.nn.DataParallel):
+        model = model.module
+    model.load_state_dict(state_dict, strict=True)
 
 
 class PolicyHistory(object):

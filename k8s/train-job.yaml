@@ -21,11 +21,11 @@ spec:
                 name: ada-aug-train-config
           resources:
             requests:
-              cpu: "8"
+              cpu: "12"
               memory: "8Gi"
               nvidia.com/gpu: "1"
             limits:
-              cpu: "8"
+              cpu: "12"
               memory: "8Gi"
               nvidia.com/gpu: "1"
           volumeMounts:
